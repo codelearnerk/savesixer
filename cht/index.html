@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Temple Run Lite - FIXED</title>
+<style>
+body{margin:0;background:#000;overflow:hidden;font-family:'Segoe UI',Arial}
+#game{
+width:420px;height:650px;margin:auto;position:relative;
+background:url('assets/images/background.png') center/cover;
+border-radius:14px;overflow:hidden}
+.player{
+width:50px;height:50px;
+background:url('assets/images/runner.png') center/cover;
+position:absolute;bottom:30px;left:185px}
+.obstacle{
+width:55px;height:55px;
+background:url('assets/images/monster.png') center/cover;
+position:absolute;top:-60px}
+#hud{position:absolute;top:10px;left:10px;color:#fff;font-size:18px}
+
+/* FIX: game over hidden properly */
+#gameOver{
+display:none;
+position:absolute;
+top:0;left:0;
+width:100%;height:100%;
+background:url('assets/images/gameover.png') center/cover;
+z-index:10;
+}
+#gameOverInner{
+width:100%;height:100%;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+}
+#gameOverText{
+background:rgba(0,0,0,0.6);
+padding:18px 22px;
+border-radius:12px;
+color:#ff4d4d;
+font-size:26px;
+font-weight:800;
+text-align:center;
+animation:pulse 1.5s infinite;
+margin-bottom:16px;
+}
+#restartBtn{
+padding:10px 20px;
+font-size:18px;
+border:none;
+border-radius:8px;
+cursor:pointer;
+background:#00ffcc;
+font-weight:bold;
+}
+@keyframes pulse{
+0%{transform:scale(1)}
+50%{transform:scale(1.05)}
+100%{transform:scale(1)}
+}
+</style>
+</head>
+<body>
+<div id="game">
+<div id="hud">Score: 0 | Lives: ❤️❤️❤️❤️</div>
+<div id="player" class="player"></div>
+
+<div id="gameOver">
+  <div id="gameOverInner">
+    <div id="gameOverText">Kanniayppa ne chud dala re</div>
+    <button id="restartBtn" onclick="location.reload()">Restart</button>
+  </div>
+</div>
+</div>
+
+<script>
+const game=document.getElementById("game");
+const player=document.getElementById("player");
+const hud=document.getElementById("hud");
+const gameOverScreen=document.getElementById("gameOver");
+
+let playerX=185,score=0,speed=4,lives=4,over=false;
+
+// Voice (safe trigger)
+function speakGameOver(){
+try{
+const msg=new SpeechSynthesisUtterance("Kanniayppa ne chud dala re");
+msg.lang="hi-IN";
+msg.rate=0.9;
+speechSynthesis.cancel();
+speechSynthesis.speak(msg);
+}catch(e){}
+}
+
+document.addEventListener("keydown",e=>{
+if(over) return;
+if(e.key==="ArrowLeft"&&playerX>0)playerX-=55;
+if(e.key==="ArrowRight"&&playerX<360)playerX+=55;
+player.style.left=playerX+"px";
+});
+
+function collide(a,b){
+const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
+return !(ar.top+10>br.bottom-10||ar.bottom-10<br.top+10||ar.right-10<br.left+10||ar.left+10>br.right-10);
+}
+
+function spawn(){
+if(over) return;
+
+const m=document.createElement("div");
+m.className="obstacle";
+m.style.left=Math.floor(Math.random()*7)*55+"px";
+game.appendChild(m);
+
+let y=-60;
+const fall=setInterval(()=>{
+if(over){clearInterval(fall);m.remove();return;}
+y+=speed;
+m.style.top=y+"px";
+
+if(collide(player,m)){
+lives--;
+m.remove();
+clearInterval(fall);
+hud.innerHTML=`Score: ${score} | Lives: ${'❤️'.repeat(lives)}`;
+
+if(lives<=0){
+over=true;
+gameOverScreen.style.display="block";
+speakGameOver();
+if(navigator.vibrate)navigator.vibrate([200,100,200]);
+}
+}
+
+if(y>700){
+score++;
+speed+=0.1;
+m.remove();
+clearInterval(fall);
+hud.innerHTML=`Score: ${score} | Lives: ${'❤️'.repeat(lives)}`;
+}
+},20);
+}
+
+setInterval(spawn,1200);
+</script>
+</body>
+</html>
